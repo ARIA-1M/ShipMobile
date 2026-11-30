@@ -1,4 +1,3 @@
-
 package com.example.mobileship.presentation.alarm
 
 import androidx.compose.foundation.background
@@ -6,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,6 +44,12 @@ import com.example.mobileship.presentation.alarms.AlarmViewModel
 import com.example.mobileship.presentation.components.AppBackground
 import com.example.mobileship.presentation.components.AppHeader
 
+/**
+ * Основной экран тревог.
+ *
+ * Отображает список кают с активными тревогами
+ * и позволяет принять звуковой сигнал.
+ */
 @Composable
 fun AlarmScreen(
     onBackClick: () -> Unit,
@@ -55,6 +63,8 @@ fun AlarmScreen(
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
+
+            // Заголовок экрана и кнопка возврата.
             Box(
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -65,7 +75,14 @@ fun AlarmScreen(
                         .align(Alignment.CenterStart)
                         .padding(start = 10.dp)
                         .size(48.dp)
-                        .clickable { onBackClick() },
+                        .clickable(
+                            onClickLabel = "Вернуться назад"
+                        ) {
+                            onBackClick()
+                        }
+                        .semantics {
+                            contentDescription = "Вернуться назад"
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -76,6 +93,7 @@ fun AlarmScreen(
                 }
             }
 
+            // Основное содержимое экрана.
             AlarmContent(
                 cabins = cabins,
                 isLoading = isLoading,
@@ -85,6 +103,13 @@ fun AlarmScreen(
     }
 }
 
+/**
+ * Содержимое экрана тревог.
+ *
+ * @param cabins Список кают с активными тревогами.
+ * @param isLoading Состояние загрузки.
+ * @param onAcknowledgeClick Действие при принятии сигнала.
+ */
 @Composable
 private fun AlarmContent(
     cabins: List<CabinStatus>,
@@ -106,6 +131,7 @@ private fun AlarmContent(
         Spacer(modifier = Modifier.height(18.dp))
 
         when {
+            // Отображение загрузки.
             isLoading -> {
                 Box(
                     modifier = Modifier
@@ -119,6 +145,7 @@ private fun AlarmContent(
                 }
             }
 
+            // Если активных тревог нет.
             cabins.isEmpty() -> {
                 Box(
                     modifier = Modifier
@@ -148,6 +175,7 @@ private fun AlarmContent(
                 }
             }
 
+            // Если есть активные тревоги.
             else -> {
                 AlarmCabinGrid(
                     cabins = cabins,
@@ -180,28 +208,55 @@ private fun AlarmContent(
     }
 }
 
+/**
+ * Адаптивная сетка кают с тревогами.
+ *
+ * На телефоне отображается 3 колонки.
+ * На планшете в портретной ориентации — 4 колонки.
+ * На широком экране — 5 колонок.
+ */
 @Composable
 private fun AlarmCabinGrid(
     cabins: List<CabinStatus>,
     modifier: Modifier = Modifier
 ) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    BoxWithConstraints(
+        modifier = modifier.fillMaxWidth()
     ) {
-        items(
-            items = cabins,
-            key = { it.id }
-        ) { cabin ->
-            AlarmCabinCard(cabinNumber = cabin.cabinNumber)
+        // Количество колонок зависит от ширины экрана.
+        val columnsCount = when {
+            maxWidth >= 840.dp -> 5
+            maxWidth >= 600.dp -> 4
+            else -> 3
+        }
+
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columnsCount),
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(
+                items = cabins,
+                key = { it.id }
+            ) { cabin ->
+                AlarmCabinCard(
+                    cabinNumber = cabin.cabinNumber
+                )
+            }
         }
     }
 }
 
+/**
+ * Карточка каюты с тревогой.
+ *
+ * @param cabinNumber Номер каюты.
+ */
 @Composable
-private fun AlarmCabinCard(cabinNumber: Int) {
+private fun AlarmCabinCard(
+    cabinNumber: Int
+) {
     val shape = RoundedCornerShape(17.dp)
     val number = cabinNumber.toString()
 
@@ -229,7 +284,10 @@ private fun AlarmCabinCard(cabinNumber: Int) {
                     )
                 ),
                 shape = shape
-            ),
+            )
+            .semantics {
+                contentDescription = "Тревога в каюте $number"
+            },
         contentAlignment = Alignment.Center
     ) {
         Box(
@@ -256,6 +314,9 @@ private fun AlarmCabinCard(cabinNumber: Int) {
     }
 }
 
+/**
+ * Предварительный просмотр экрана тревог.
+ */
 @Preview(
     showBackground = true,
     showSystemUi = true,
