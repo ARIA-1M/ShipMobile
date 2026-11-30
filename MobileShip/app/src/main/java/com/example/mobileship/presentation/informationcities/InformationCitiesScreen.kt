@@ -1,3 +1,4 @@
+
 package com.example.mobileship.presentation.cities
 
 import androidx.compose.foundation.Image
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -83,6 +85,28 @@ private fun CityDetailsContent(
     onBackClick: () -> Unit
 ) {
     val context = LocalContext.current
+    val isTablet = LocalConfiguration.current.screenWidthDp >= 600
+
+    // Размеры для телефона и планшета
+    val imageHeight = if (isTablet) 320.dp else 230.dp
+    val backButtonSize = if (isTablet) 52.dp else 40.dp
+    val backArrowSize = if (isTablet) 46.sp else 38.sp
+    val badgeTextSize = if (isTablet) 15.sp else 11.sp
+    val badgeHorizontalPadding = if (isTablet) 16.dp else 12.dp
+    val badgeVerticalPadding = if (isTablet) 7.dp else 5.dp
+
+    val locationIconBoxSize = if (isTablet) 60.dp else 48.dp
+    val locationIconSize = if (isTablet) 30.dp else 24.dp
+    val cityNameSize = if (isTablet) 30.sp else 22.sp
+    val foundationYearSize = if (isTablet) 17.sp else 12.sp
+
+    val descriptionSize = if (isTablet) 20.sp else 15.sp
+    val descriptionLineHeight = if (isTablet) 30.sp else 22.sp
+
+    val statisticValueSize = if (isTablet) 27.sp else 20.sp
+    val statisticLabelSize = if (isTablet) 15.sp else 11.sp
+
+    val horizontalPadding = if (isTablet) 36.dp else 24.dp
 
     val imageResId = context.resources.getIdentifier(
         city.imageUrl,
@@ -99,10 +123,11 @@ private fun CityDetailsContent(
             .background(MaterialTheme.colorScheme.surface)
     ) {
 
+        // Изображение города
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(230.dp)
+                .height(imageHeight)
         ) {
             if (imageResId != 0) {
                 Image(
@@ -113,11 +138,12 @@ private fun CityDetailsContent(
                 )
             }
 
+            // Кнопка назад
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(12.dp)
-                    .size(40.dp)
+                    .size(backButtonSize)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary)
                     .clickable(onClick = onBackClick),
@@ -126,45 +152,49 @@ private fun CityDetailsContent(
                 Text(
                     text = "‹",
                     color = MaterialTheme.colorScheme.onPrimary,
-                    fontSize = 38.sp,
+                    fontSize = backArrowSize,
                     fontWeight = FontWeight.Light,
                     modifier = Modifier.padding(bottom = 5.dp)
                 )
             }
 
+            // Метка Золотого кольца
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 12.dp, bottom = 10.dp)
+                    .padding(
+                        start = 12.dp,
+                        bottom = 10.dp
+                    )
                     .clip(RoundedCornerShape(20.dp))
                     .background(green)
                     .padding(
-                        horizontal = 12.dp,
-                        vertical = 5.dp
+                        horizontal = badgeHorizontalPadding,
+                        vertical = badgeVerticalPadding
                     )
             ) {
                 Text(
                     text = "Золотое кольцо России",
                     color = MaterialTheme.colorScheme.onPrimary,
-                    fontSize = 11.sp
+                    fontSize = badgeTextSize
                 )
             }
         }
 
-
+        // Название города и год основания
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    horizontal = 20.dp,
-                    vertical = 12.dp
+                    horizontal = if (isTablet) 28.dp else 20.dp,
+                    vertical = if (isTablet) 18.dp else 12.dp
                 ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .padding(12.dp)
-                    .size(48.dp) // Размер квадратика
+                    .padding(if (isTablet) 12.dp else 12.dp)
+                    .size(locationIconBoxSize)
                     .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.primary)
                     .clickable(onClick = onBackClick),
@@ -174,49 +204,57 @@ private fun CityDetailsContent(
                     imageVector = Icons.Default.Place,
                     contentDescription = "Точка",
                     tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(locationIconSize)
                 )
             }
 
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(
+                modifier = Modifier.width(
+                    if (isTablet) 16.dp else 10.dp
+                )
+            )
 
             Column {
                 Text(
                     text = city.name,
-                    fontSize = 22.sp,
+                    fontSize = cityNameSize,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
                 Text(
                     text = "Основан в ${city.yearFoundation} году",
-                    fontSize = 12.sp,
+                    fontSize = foundationYearSize,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-
+        // Описание города
         Text(
             text = city.description,
             modifier = Modifier.padding(
-                start = 24.dp,
-                end = 24.dp,
+                start = horizontalPadding,
+                end = horizontalPadding,
                 top = 4.dp,
-                bottom = 30.dp
+                bottom = if (isTablet) 36.dp else 30.dp
             ),
-            fontSize = 15.sp,
-            lineHeight = 22.sp,
+            fontSize = descriptionSize,
+            lineHeight = descriptionLineHeight,
             color = MaterialTheme.colorScheme.onSurface
         )
 
-
+        // Статистика
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = horizontalPadding)
         ) {
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(
+                modifier = Modifier.height(
+                    if (isTablet) 16.dp else 10.dp
+                )
+            )
 
             HorizontalDivider(
                 color = green.copy(alpha = 0.25f),
@@ -227,19 +265,21 @@ private fun CityDetailsContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
-                        top = 12.dp,
-                        bottom = 18.dp
+                        top = if (isTablet) 20.dp else 12.dp,
+                        bottom = if (isTablet) 26.dp else 18.dp
                     ),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 CityStatistic(
                     value = city.yearFoundation.toString(),
-                    label = "Год основания"
+                    label = "Год основания",
+                    isTablet = isTablet
                 )
 
                 CityStatistic(
                     value = formatPopulation(city.population),
-                    label = "Население"
+                    label = "Население",
+                    isTablet = isTablet
                 )
             }
         }
@@ -249,23 +289,28 @@ private fun CityDetailsContent(
 @Composable
 private fun CityStatistic(
     value: String,
-    label: String
+    label: String,
+    isTablet: Boolean
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = value,
-            fontSize = 20.sp,
+            fontSize = if (isTablet) 27.sp else 20.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary
         )
 
-        Spacer(modifier = Modifier.height(3.dp))
+        Spacer(
+            modifier = Modifier.height(
+                if (isTablet) 5.dp else 3.dp
+            )
+        )
 
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = if (isTablet) 15.sp else 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
