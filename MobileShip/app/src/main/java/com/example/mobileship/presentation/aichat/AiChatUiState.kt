@@ -1,7 +1,10 @@
 package com.example.mobileship.presentation.aichat
 
+import com.example.mobileship.domain.model.NetworkError
+
 /**
  * Модель одного сообщения в чате с ИИ
+ *
  * @property id Уникальный идентификатор сообщения
  * @property text Текст сообщения
  * @property isFromUser Флаг указывающий отправителя (true - пользователь, false - ИИ)
@@ -17,10 +20,11 @@ data class AiChatMessage(
 /**
  * Состояние экрана чата с ИИ
  * Содержит историю сообщений, введенный текст, статус загрузки и ошибки
+ *
  * @property messages Список сообщений в чате
  * @property inputText Текст в поле ввода
  * @property isLoading Флаг загрузки (ожидание ответа от ИИ)
- * @property error Текст ошибки если она произошла
+ * @property error Тип ошибки, если она произошла
  */
 data class AiChatUiState(
     val messages: List<AiChatMessage> = listOf(
@@ -33,5 +37,5 @@ data class AiChatUiState(
     ),
     val inputText: String = "",
     val isLoading: Boolean = false,
-    val error: String? = null
+    val error: NetworkError? = null
 )
