@@ -1,3 +1,4 @@
+
 package com.example.mobileship.presentation.authorization
 
 import android.Manifest
@@ -37,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -44,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -70,6 +73,9 @@ fun AuthorizationScreen(
     val context = LocalContext.current
     val activity = context as? Activity
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    // Определяем, используется ли планшет.
+    val isTablet = LocalConfiguration.current.screenWidthDp >= 600
 
     // Проверяем, есть ли разрешение на использование камеры.
     var hasCameraPermission by remember {
@@ -161,26 +167,38 @@ fun AuthorizationScreen(
 
     AppBackground {
 
-        // Получаем доступную ширину и высоту экрана.
         BoxWithConstraints(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter
         ) {
 
+            // Определяем, достаточно ли высоты экрана.
             val compactHeight = maxHeight < 700.dp
 
             // Адаптивный размер QR-сканера.
             val scannerSize = minOf(
                 maxWidth * 0.8f,
-                if (compactHeight) 240.dp else 320.dp
+                when {
+                    isTablet && !compactHeight -> 380.dp
+                    isTablet -> 280.dp
+                    compactHeight -> 220.dp
+                    else -> 320.dp
+                }
             )
+
+            // Размеры текста для телефона и планшета.
+            val headingSize = if (isTablet) 20.sp else 16.sp
+            val appNameSize = if (isTablet) 42.sp else 32.sp
+            val descriptionSize = if (isTablet) 19.sp else 14.sp
+            val bodySize = if (isTablet) 18.sp else 14.sp
+            val hintSize = if (isTablet) 20.sp else 16.sp
 
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 560.dp)
+                    .widthIn(max = 700.dp)
+                    .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = if (isTablet) 40.dp else 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
 
@@ -196,7 +214,9 @@ fun AuthorizationScreen(
                 ) {
                     Text(
                         text = "АВТОРИЗАЦИЯ",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = headingSize
+                        ),
                         color = MaterialTheme.colorScheme.onBackground.copy(
                             alpha = 0.6f
                         ),
@@ -214,30 +234,36 @@ fun AuthorizationScreen(
                     Image(
                         painter = painterResource(id = R.drawable.ship_logo),
                         contentDescription = "Логотип CruiseMind",
-                        modifier = Modifier.size(
-                            if (compactHeight) 76.dp else 100.dp
-                        ),
+                        modifier = Modifier
+                            .size(
+                                when {
+                                    isTablet && !compactHeight -> 130.dp
+                                    isTablet -> 100.dp
+                                    compactHeight -> 76.dp
+                                    else -> 100.dp
+                                }
+                            ),
                         contentScale = ContentScale.Fit
                     )
 
-                    Spacer(
-                        modifier = Modifier.height(16.dp)
-                    )
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
                         text = "CruiseMind",
-                        style = MaterialTheme.typography.headlineLarge,
+                        style = MaterialTheme.typography.headlineLarge.copy(
+                            fontSize = appNameSize
+                        ),
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground
                     )
 
-                    Spacer(
-                        modifier = Modifier.height(8.dp)
-                    )
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
                         text = "Ваш персональный ИИ консьерж на борту",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = descriptionSize
+                        ),
                         color = MaterialTheme.colorScheme.onBackground.copy(
                             alpha = 0.7f
                         ),
@@ -246,7 +272,9 @@ fun AuthorizationScreen(
 
                     Spacer(
                         modifier = Modifier.height(
-                            if (compactHeight) 20.dp else 36.dp
+                            if (compactHeight) 20.dp
+                            else if (isTablet) 40.dp
+                            else 36.dp
                         )
                     )
 
@@ -333,12 +361,12 @@ fun AuthorizationScreen(
                                     text = "Для входа необходимо разрешение на камеру",
                                     color = MaterialTheme.colorScheme.onBackground,
                                     textAlign = TextAlign.Center,
-                                    style = MaterialTheme.typography.titleMedium
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontSize = bodySize
+                                    )
                                 )
 
-                                Spacer(
-                                    modifier = Modifier.height(16.dp)
-                                )
+                                Spacer(modifier = Modifier.height(16.dp))
 
                                 Text(
                                     text = "Камера используется только для сканирования QR-кода. " +
@@ -346,12 +374,12 @@ fun AuthorizationScreen(
                                             "для входа в приложение.",
                                     color = MaterialTheme.colorScheme.onBackground,
                                     textAlign = TextAlign.Center,
-                                    style = MaterialTheme.typography.bodyMedium
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontSize = bodySize
+                                    )
                                 )
 
-                                Spacer(
-                                    modifier = Modifier.height(16.dp)
-                                )
+                                Spacer(modifier = Modifier.height(16.dp))
 
                                 when {
 
@@ -364,7 +392,10 @@ fun AuthorizationScreen(
                                                 launcher.launch(Manifest.permission.CAMERA)
                                             }
                                         ) {
-                                            Text("Предоставить доступ")
+                                            Text(
+                                                text = "Предоставить доступ",
+                                                fontSize = if (isTablet) 18.sp else 14.sp
+                                            )
                                         }
                                     }
 
@@ -376,12 +407,12 @@ fun AuthorizationScreen(
                                                     "Разрешите его в настройках приложения.",
                                             color = MaterialTheme.colorScheme.error,
                                             textAlign = TextAlign.Center,
-                                            style = MaterialTheme.typography.bodySmall
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontSize = bodySize
+                                            )
                                         )
 
-                                        Spacer(
-                                            modifier = Modifier.height(12.dp)
-                                        )
+                                        Spacer(modifier = Modifier.height(12.dp))
 
                                         Button(
                                             onClick = {
@@ -398,7 +429,10 @@ fun AuthorizationScreen(
                                                 context.startActivity(intent)
                                             }
                                         ) {
-                                            Text("Открыть настройки")
+                                            Text(
+                                                text = "Открыть настройки",
+                                                fontSize = if (isTablet) 18.sp else 14.sp
+                                            )
                                         }
                                     }
 
@@ -410,7 +444,10 @@ fun AuthorizationScreen(
                                                 launcher.launch(Manifest.permission.CAMERA)
                                             }
                                         ) {
-                                            Text("Предоставить доступ")
+                                            Text(
+                                                text = "Предоставить доступ",
+                                                fontSize = if (isTablet) 18.sp else 14.sp
+                                            )
                                         }
                                     }
                                 }
@@ -418,28 +455,24 @@ fun AuthorizationScreen(
                         }
                     }
 
-                    Spacer(
-                        modifier = Modifier.height(16.dp)
-                    )
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     // Отображение ошибок авторизации.
                     if (errorMessage != null) {
 
                         Text(
                             text = errorMessage.orEmpty(),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontSize = bodySize
+                            ),
                             color = MaterialTheme.colorScheme.error,
                             textAlign = TextAlign.Center
                         )
 
-                        Spacer(
-                            modifier = Modifier.height(8.dp)
-                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
 
-                    Spacer(
-                        modifier = Modifier.height(16.dp)
-                    )
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
                         text = if (hasCameraPermission) {
@@ -447,15 +480,15 @@ fun AuthorizationScreen(
                         } else {
                             "Для сканирования необходимо разрешение на камеру"
                         },
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = hintSize
+                        ),
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onBackground,
                         textAlign = TextAlign.Center
                     )
 
-                    Spacer(
-                        modifier = Modifier.height(20.dp)
-                    )
+                    Spacer(modifier = Modifier.height(20.dp))
                 }
             }
         }

@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.example.mobileship.domain.model.CabinStatus
 import com.example.mobileship.presentation.alarms.AlarmViewModel
@@ -59,11 +61,13 @@ fun AlarmScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     val colors = MaterialTheme.colorScheme
 
+    // Определяем, используется ли планшет.
+    val isTablet = LocalConfiguration.current.screenWidthDp >= 600
+
     AppBackground {
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
-
             // Заголовок экрана и кнопка возврата.
             Box(
                 modifier = Modifier.fillMaxWidth()
@@ -74,7 +78,7 @@ fun AlarmScreen(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
                         .padding(start = 10.dp)
-                        .size(48.dp)
+                        .size(if (isTablet) 56.dp else 48.dp)
                         .clickable(
                             onClickLabel = "Вернуться назад"
                         ) {
@@ -87,16 +91,16 @@ fun AlarmScreen(
                 ) {
                     Text(
                         text = "<",
-                        fontSize = 28.sp,
+                        fontSize = if (isTablet) 34.sp else 28.sp,
                         color = colors.onSurface
                     )
                 }
             }
 
-            // Основное содержимое экрана.
             AlarmContent(
                 cabins = cabins,
                 isLoading = isLoading,
+                isTablet = isTablet,
                 onAcknowledgeClick = viewModel::acknowledgeAlarms
             )
         }
@@ -105,30 +109,30 @@ fun AlarmScreen(
 
 /**
  * Содержимое экрана тревог.
- *
- * @param cabins Список кают с активными тревогами.
- * @param isLoading Состояние загрузки.
- * @param onAcknowledgeClick Действие при принятии сигнала.
  */
 @Composable
 private fun AlarmContent(
     cabins: List<CabinStatus>,
     isLoading: Boolean,
+    isTablet: Boolean,
     onAcknowledgeClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .padding(
+                horizontal = if (isTablet) 24.dp else 14.dp,
+                vertical = 8.dp
+            )
     ) {
         Text(
             text = "Тревога",
-            fontSize = 22.sp,
+            fontSize = if (isTablet) 30.sp else 22.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary
         )
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(if (isTablet) 24.dp else 18.dp))
 
         when {
             // Отображение загрузки.
@@ -159,7 +163,7 @@ private fun AlarmContent(
                     ) {
                         Text(
                             text = "Активных тревог нет",
-                            fontSize = 18.sp,
+                            fontSize = if (isTablet) 26.sp else 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
                             textAlign = TextAlign.Center
@@ -167,7 +171,7 @@ private fun AlarmContent(
 
                         Text(
                             text = "На данный момент всё спокойно",
-                            fontSize = 14.sp,
+                            fontSize = if (isTablet) 20.sp else 14.sp,
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
                             textAlign = TextAlign.Center
                         )
@@ -179,16 +183,19 @@ private fun AlarmContent(
             else -> {
                 AlarmCabinGrid(
                     cabins = cabins,
+                    isTablet = isTablet,
                     modifier = Modifier.weight(1f)
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(
+                    modifier = Modifier.height(if (isTablet) 24.dp else 16.dp)
+                )
 
                 Button(
                     onClick = onAcknowledgeClick,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp),
+                        .height(if (isTablet) 66.dp else 54.dp),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFFB52C27)
@@ -196,7 +203,7 @@ private fun AlarmContent(
                 ) {
                     Text(
                         text = "Принять сигнал",
-                        fontSize = 16.sp,
+                        fontSize = if (isTablet) 21.sp else 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
@@ -210,14 +217,11 @@ private fun AlarmContent(
 
 /**
  * Адаптивная сетка кают с тревогами.
- *
- * На телефоне отображается 3 колонки.
- * На планшете в портретной ориентации — 4 колонки.
- * На широком экране — 5 колонок.
  */
 @Composable
 private fun AlarmCabinGrid(
     cabins: List<CabinStatus>,
+    isTablet: Boolean,
     modifier: Modifier = Modifier
 ) {
     BoxWithConstraints(
@@ -225,7 +229,7 @@ private fun AlarmCabinGrid(
     ) {
         // Количество колонок зависит от ширины экрана.
         val columnsCount = when {
-            maxWidth >= 840.dp -> 5
+            maxWidth >= 1000.dp -> 5
             maxWidth >= 600.dp -> 4
             else -> 3
         }
@@ -233,15 +237,20 @@ private fun AlarmCabinGrid(
         LazyVerticalGrid(
             columns = GridCells.Fixed(columnsCount),
             modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(
+                if (isTablet) 16.dp else 10.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(
+                if (isTablet) 18.dp else 12.dp
+            )
         ) {
             items(
                 items = cabins,
                 key = { it.id }
             ) { cabin ->
                 AlarmCabinCard(
-                    cabinNumber = cabin.cabinNumber
+                    cabinNumber = cabin.cabinNumber,
+                    isTablet = isTablet
                 )
             }
         }
@@ -250,12 +259,11 @@ private fun AlarmCabinGrid(
 
 /**
  * Карточка каюты с тревогой.
- *
- * @param cabinNumber Номер каюты.
  */
 @Composable
 private fun AlarmCabinCard(
-    cabinNumber: Int
+    cabinNumber: Int,
+    isTablet: Boolean
 ) {
     val shape = RoundedCornerShape(17.dp)
     val number = cabinNumber.toString()
@@ -263,9 +271,9 @@ private fun AlarmCabinCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(80.dp)
+            .height(if (isTablet) 110.dp else 80.dp)
             .shadow(
-                elevation = 39.dp,
+                elevation = if (isTablet) 60.dp else 39.dp,
                 shape = shape,
                 ambientColor = Color(0xFFB52C27),
                 spotColor = Color(0xFFB52C27)
@@ -275,7 +283,7 @@ private fun AlarmCabinCard(
                 shape = shape
             )
             .border(
-                width = 2.dp,
+                width = if (isTablet) 3.dp else 2.dp,
                 brush = Brush.verticalGradient(
                     colors = listOf(
                         Color(0xFFE65A50),
@@ -290,9 +298,13 @@ private fun AlarmCabinCard(
             },
         contentAlignment = Alignment.Center
     ) {
+        // Свечение за номером
         Box(
             modifier = Modifier
-                .size(width = 105.dp, height = 58.dp)
+                .size(
+                    width = if (isTablet) 170.dp else 105.dp,
+                    height = if (isTablet) 100.dp else 58.dp
+                )
                 .background(
                     brush = Brush.radialGradient(
                         colors = listOf(
@@ -307,7 +319,7 @@ private fun AlarmCabinCard(
 
         Text(
             text = number,
-            fontSize = 22.sp,
+            fontSize = if (isTablet) 30.sp else 22.sp,
             fontWeight = FontWeight.ExtraBold,
             color = Color(0xFFB52C27)
         )
@@ -343,6 +355,7 @@ private fun AlarmScreenPreview() {
             AlarmContent(
                 cabins = previewCabins,
                 isLoading = false,
+                isTablet = false,
                 onAcknowledgeClick = {}
             )
         }
