@@ -27,6 +27,7 @@ fun HomeRoute(
         isDarkTheme = isDarkTheme,
         onThemeClick = onThemeClick,
         selectedTab = selectedTab,
-        onTabSelected = onTabSelected
+        onTabSelected = onTabSelected,
+        onRetry = viewModel::retryLoadData
     )
 }
