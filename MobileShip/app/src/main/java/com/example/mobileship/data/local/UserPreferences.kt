@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.map
 val Context.dataStore by preferencesDataStore(name = "user_prefs")
 
 /**
- * Класс для управления настройками пользователя через DataStore
+ * Класс для управления сохранёнными данными пользователя через DataStore.
  */
 class UserPreferences(private val context: Context) {
 
@@ -20,19 +20,41 @@ class UserPreferences(private val context: Context) {
     }
 
     /**
-     * Получает роль текущего пользователя
-     * @return Flow со строкой роли
+     * Получает роль сохранённого пользователя.
      */
     val userRole: Flow<String?> = context.dataStore.data
-        .map { prefs -> prefs[Keys.USER_ROLE] }
+        .map { preferences -> preferences[Keys.USER_ROLE] }
 
     /**
-     * Сохраняет роль пользователя
-     * @param role Новая роль
+     * Получает номер каюты сохранённого пользователя.
      */
-    suspend fun saveUserRole(role: String) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.USER_ROLE] = role
+    val cabinNumber: Flow<Int?> = context.dataStore.data
+        .map { preferences ->
+            preferences[Keys.CABIN_NUMBER]?.toIntOrNull()
+        }
+
+    /**
+     * Сохраняет роль и номер каюты пользователя после успешного входа.
+     */
+    suspend fun saveUser(role: String, cabinNumber: Int? = null) {
+        context.dataStore.edit { preferences ->
+            preferences[Keys.USER_ROLE] = role
+
+            if (cabinNumber != null) {
+                preferences[Keys.CABIN_NUMBER] = cabinNumber.toString()
+            } else {
+                preferences.remove(Keys.CABIN_NUMBER)
+            }
+        }
+    }
+
+    /**
+     * Удаляет сохранённые данные при выходе из аккаунта.
+     */
+    suspend fun clearUser() {
+        context.dataStore.edit { preferences ->
+            preferences.remove(Keys.USER_ROLE)
+            preferences.remove(Keys.CABIN_NUMBER)
         }
     }
 }

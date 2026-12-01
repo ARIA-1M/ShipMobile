@@ -32,11 +32,12 @@ import com.example.mobileship.presentation.statuscabins.StatusCabinScreen
 fun AppNavigation(
     navController: NavHostController,
     isDarkTheme: Boolean,
-    onThemeClick: () -> Unit
+    onThemeClick: () -> Unit,
 ) {
     var currentCabinNumber by remember {
         mutableIntStateOf(0)
     }
+    val sessionViewModel: SessionViewModel = hiltViewModel()
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -63,12 +64,62 @@ fun AppNavigation(
             startDestination = Screen.Splash,
             modifier = Modifier.weight(1f)
         ) {
+
             composable(Screen.Splash) {
                 SplashScreen(
                     onLoadingFinished = {
-                        navController.navigate(Screen.Authorization) {
-                            popUpTo(Screen.Splash) {
-                                inclusive = true
+                        sessionViewModel.loadSavedUser { savedUser ->
+
+                            when (savedUser?.role?.lowercase()) {
+
+                                "user" -> {
+                                    val cabinNumber = savedUser.cabinNumber
+
+                                    if (cabinNumber != null) {
+                                        currentCabinNumber = cabinNumber
+
+                                        navController.navigate(
+                                            Screen.home(cabinNumber)
+                                        ) {
+                                            popUpTo(Screen.Splash) {
+                                                inclusive = true
+                                            }
+                                            launchSingleTop = true
+                                        }
+                                    } else {
+                                        navController.navigate(Screen.Authorization) {
+                                            popUpTo(Screen.Splash) {
+                                                inclusive = true
+                                            }
+                                        }
+                                    }
+                                }
+
+                                "admin" -> {
+                                    navController.navigate(Screen.Alarms) {
+                                        popUpTo(Screen.Splash) {
+                                            inclusive = true
+                                        }
+                                        launchSingleTop = true
+                                    }
+                                }
+
+                                "manager" -> {
+                                    navController.navigate(Screen.StatusCabin) {
+                                        popUpTo(Screen.Splash) {
+                                            inclusive = true
+                                        }
+                                        launchSingleTop = true
+                                    }
+                                }
+
+                                else -> {
+                                    navController.navigate(Screen.Authorization) {
+                                        popUpTo(Screen.Splash) {
+                                            inclusive = true
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -117,7 +168,15 @@ fun AppNavigation(
                 HomeRoute(
                     cabinNumber = cabinNumber,
                     isDarkTheme = isDarkTheme,
-                    onThemeClick = onThemeClick
+                    onThemeClick = onThemeClick,
+                    onLogoutClick = {
+                        navController.navigate(Screen.Authorization) {
+                            popUpTo(Screen.Home) {
+                                inclusive = true
+                            }
+                            launchSingleTop = true
+                        }
+                    }
                 )
             }
 
