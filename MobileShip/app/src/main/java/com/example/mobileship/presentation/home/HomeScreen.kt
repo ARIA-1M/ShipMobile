@@ -1,5 +1,6 @@
 package com.example.mobileship.presentation.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -11,13 +12,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.mobileship.presentation.components.AppBackground
 import com.example.mobileship.presentation.components.AppHeader
 import com.example.mobileship.presentation.home.components.CabinCard
@@ -32,7 +36,8 @@ fun HomeScreen(
     onThemeClick: () -> Unit,
     selectedTab: HomeTab,
     onTabSelected: (HomeTab) -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onLogoutClick: () -> Unit
 ) {
     AppBackground {
         Column(
@@ -41,9 +46,38 @@ fun HomeScreen(
             /**
              * Верхняя панель главного экрана.
              */
-            AppHeader(
-                title = "Главная страница"
-            )
+            Box(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                AppHeader(
+                    title = "Главная страница"
+                )
+
+                /**
+                 * Кнопка выхода из текущего пользователя.
+                 */
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = 10.dp)
+                        .size(48.dp)
+                        .clickable(
+                            onClickLabel = "Выйти из аккаунта",
+                            onClick = onLogoutClick
+                        )
+                        .semantics {
+                            contentDescription = "Выйти из аккаунта"
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    androidx.compose.material3.Text(
+                        text = "<",
+                        fontSize = 28.sp,
+                        color = androidx.compose.material3.MaterialTheme
+                            .colorScheme.onSurface
+                    )
+                }
+            }
 
             /**
              * Определяем доступную ширину экрана.

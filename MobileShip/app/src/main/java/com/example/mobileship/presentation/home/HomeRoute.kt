@@ -1,3 +1,4 @@
+
 package com.example.mobileship.presentation.home
 
 import androidx.compose.runtime.Composable
@@ -14,7 +15,8 @@ fun HomeRoute(
     isDarkTheme: Boolean,
     onThemeClick: () -> Unit,
     selectedTab: HomeTab = HomeTab.Home,
-    onTabSelected: (HomeTab) -> Unit = {}
+    onTabSelected: (HomeTab) -> Unit = {},
+    onLogoutClick: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -28,6 +30,7 @@ fun HomeRoute(
         onThemeClick = onThemeClick,
         selectedTab = selectedTab,
         onTabSelected = onTabSelected,
-        onRetry = viewModel::retryLoadData
+        onRetry = viewModel::retryLoadData,
+        onLogoutClick = onLogoutClick
     )
 }
