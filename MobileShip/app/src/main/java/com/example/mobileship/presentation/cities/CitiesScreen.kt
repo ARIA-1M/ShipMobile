@@ -1,3 +1,4 @@
+
 package com.example.mobileship.presentation.cities
 
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +25,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalConfiguration
 import com.example.mobileship.domain.model.CityInfo
 import com.example.mobileship.presentation.components.AppBackground
 import com.example.mobileship.presentation.components.AppHeader
@@ -34,10 +39,23 @@ fun CitiesScreen(
     cities: List<CityInfo>,
     onCityClick: (String) -> Unit
 ) {
+    /**
+     * Определяем тип устройства по ширине экрана.
+     * Для планшета используем увеличенные размеры текста.
+     */
+    val isTablet = LocalConfiguration.current.screenWidthDp >= 600
+
+    val titleSize = if (isTablet) 30.sp else 24.sp
+    val subtitleSize = if (isTablet) 18.sp else 14.sp
+
     AppBackground {
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
+            /**
+             * Шапка остаётся сверху и не прокручивается
+             * вместе со списком городов.
+             */
             AppHeader(title = "Города маршрута")
 
             Column(
@@ -49,20 +67,31 @@ fun CitiesScreen(
 
                 Text(
                     text = "Золотое кольцо",
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontSize = titleSize
+                    ),
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
                 Text(
                     text = "Открывайте города по пути следования теплохода",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = subtitleSize
+                    ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
 
+                /**
+                 * Список занимает оставшееся пространство.
+                 * Если города не помещаются на экране,
+                 * пользователь может прокручивать список.
+                 */
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     itemsIndexed(
@@ -73,7 +102,10 @@ fun CitiesScreen(
                             number = index + 1,
                             cityName = city.name,
                             yearFoundation = city.yearFoundation,
-                            onClick = { onCityClick(city.id) }
+                            isTablet = isTablet,
+                            onClick = {
+                                onCityClick(city.id)
+                            }
                         )
                     }
                 }
@@ -87,6 +119,7 @@ private fun CityRouteItem(
     number: Int,
     cityName: String,
     yearFoundation: Int,
+    isTablet: Boolean,
     onClick: () -> Unit
 ) {
     Card(
@@ -102,42 +135,51 @@ private fun CityRouteItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 9.dp),
+                .padding(
+                    horizontal = if (isTablet) 16.dp else 10.dp,
+                    vertical = if (isTablet) 14.dp else 9.dp
+                ),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            /**
+             * Номер города с описанием для TalkBack.
+             */
             Box(
                 modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(10.dp)),
+                    .size(if (isTablet) 48.dp else 38.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .semantics {
+                        contentDescription = "Город номер $number"
+                    },
                 contentAlignment = Alignment.Center
             ) {
-                androidx.compose.foundation.layout.Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                ) {
-                    Text(
-                        text = number.toString(),
-                        modifier = Modifier.align(Alignment.Center),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
+                Text(
+                    text = number.toString(),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = if (isTablet) 24.sp else 16.sp
+                    ),
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
 
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 10.dp)
+                    .padding(horizontal = if (isTablet) 16.dp else 10.dp)
             ) {
                 Text(
                     text = cityName,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontSize = if (isTablet) 21.sp else 14.sp
+                    ),
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
                 Text(
                     text = "Основан в $yearFoundation году",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = if (isTablet) 17.sp else 12.sp
+                    ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -152,7 +194,9 @@ private fun CityRouteItem(
             ) {
                 Text(
                     text = "Подробнее",
-                    style = MaterialTheme.typography.labelSmall
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = if (isTablet) 16.sp else 11.sp
+                    )
                 )
             }
         }

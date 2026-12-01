@@ -2,13 +2,16 @@ package com.example.mobileship.presentation.aichat
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.mobileship.data.di.NetworkErrorHandler
 import com.example.mobileship.data.local.dao.AiChatDao
 import com.example.mobileship.data.local.entity.AiChatEntity
 import com.example.mobileship.domain.model.DomainResult
+import com.example.mobileship.domain.model.NetworkError
 import com.example.mobileship.domain.repository.ScheduleRepository
 import com.example.mobileship.domain.usecase.AskAiUseCase
 import com.example.mobileship.domain.usecase.RouteUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,8 +37,8 @@ class AiChatViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(AiChatUiState())
     val uiState: StateFlow<AiChatUiState> = _uiState.asStateFlow()
-
-    private var messageId = 1L
+    private val networkErrorHandler = NetworkErrorHandler()
+    private var pendingQuestion: String? = null
 
     init {
         loadChatHistory()
@@ -68,8 +71,6 @@ class AiChatViewModel @Inject constructor(
                     )
                 }
 
-                messageId = (entities.maxOfOrNull { it.idMessage } ?: 0).toLong()
-
                 _uiState.update {
                     it.copy(messages = messages)
                 }
@@ -97,6 +98,8 @@ class AiChatViewModel @Inject constructor(
 
         if (question.isBlank() || _uiState.value.isLoading) return
 
+        pendingQuestion = question
+
         _uiState.update {
             it.copy(
                 inputText = "",
@@ -106,72 +109,137 @@ class AiChatViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            try {
+            processQuestion(
+                question = question,
+                saveUserMessage = true
+            )
+        }
+    }
+
+    /**
+     * Повторяет отправку последнего сообщения после ошибки
+     * Не добавляет повторное сообщение пользователя в базу данных
+     */
+    fun retryLastMessage() {
+        val question = pendingQuestion ?: return
+
+        if (_uiState.value.isLoading) return
+
+        _uiState.update {
+            it.copy(
+                isLoading = true,
+                error = null
+            )
+        }
+
+        viewModelScope.launch {
+            processQuestion(
+                question = question,
+                saveUserMessage = false
+            )
+        }
+    }
+
+    /**
+     * Выполняет запрос к ИИ
+     * При необходимости сохраняет сообщение пользователя
+     *
+     * @param question Текст вопроса
+     * @param saveUserMessage Нужно ли сохранять вопрос в истории
+     */
+    private suspend fun processQuestion(
+        question: String,
+        saveUserMessage: Boolean
+    ) {
+        try {
+            if (saveUserMessage) {
                 aiChatDao.insertMessage(
                     AiChatEntity(
                         message = question,
                         role = "user"
                     )
                 )
+            }
 
-                val route = routeUseCase().first()
-                val currentCity = route.firstOrNull {
-                    it.condition == "current"
-                }?.name
+            val route = routeUseCase().first()
 
-                if (currentCity == null) {
+            val currentCity = route.firstOrNull {
+                it.condition == "current"
+            }?.name
+
+            if (currentCity == null) {
+                showError(
+                    NetworkError.Unknown(
+                        "Не удалось определить текущий город. Попробуйте ещё раз."
+                    )
+                )
+                return
+            }
+
+            val schedule = scheduleRepository.getSchedule().first()
+
+            val scheduleText = schedule.joinToString("\n") { event ->
+                "${event.startTime}-${event.endTime}: ${event.title}, место: ${event.location}"
+            }
+
+            when (
+                val result = askAiUseCase(
+                    question,
+                    currentCity,
+                    scheduleText
+                )
+            ) {
+                is DomainResult.Success -> {
+                    aiChatDao.insertMessage(
+                        AiChatEntity(
+                            message = result.data.content,
+                            role = "assistant"
+                        )
+                    )
+
+                    pendingQuestion = null
+
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            error = "Не удалось определить текущий город"
+                            error = null
                         )
                     }
-                    return@launch
                 }
 
-                val schedule = scheduleRepository.getSchedule().first()
-
-                val scheduleText = schedule.joinToString("\n") { event ->
-                    "${event.startTime}-${event.endTime}: ${event.title}, место: ${event.location}"
-                }
-
-                when (
-                    val result = askAiUseCase(
-                        question,
-                        currentCity,
-                        scheduleText
-                    )
-                ) {
-                    is DomainResult.Success -> {
-                        aiChatDao.insertMessage(
-                            AiChatEntity(
-                                message = result.data.content,
-                                role = "assistant"
-                            )
-                        )
-
-                        _uiState.update {
-                            it.copy(isLoading = false)
-                        }
-                    }
-
-                    is DomainResult.Error -> {
-                        _uiState.update {
-                            it.copy(
-                                isLoading = false,
-                                error = result.message
-                            )
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        error = e.message ?: "Не удалось получить контекст"
+                is DomainResult.Error -> {
+                    showError(
+                        NetworkError.Unknown(result.message)
                     )
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            showError(networkErrorHandler.handle(e))
+        }
+    }
+
+    /**
+     * Показывает ошибку на экране и завершает состояние загрузки
+     *
+     * @param error Тип возникшей ошибки
+     */
+    private fun showError(error: NetworkError) {
+        _uiState.update {
+            it.copy(
+                isLoading = false,
+                error = error
+            )
+        }
+    }
+
+    /**
+     * Закрывает окно ошибки
+     */
+    fun dismissError() {
+        _uiState.update {
+            it.copy(error = null)
         }
     }
 
@@ -180,6 +248,8 @@ class AiChatViewModel @Inject constructor(
      */
     fun clearChat() {
         viewModelScope.launch {
+            pendingQuestion = null
+
             aiChatDao.clearChat()
 
             aiChatDao.insertMessage(
@@ -188,6 +258,14 @@ class AiChatViewModel @Inject constructor(
                     role = "assistant"
                 )
             )
+
+            _uiState.update {
+                it.copy(
+                    inputText = "",
+                    error = null,
+                    isLoading = false
+                )
+            }
         }
     }
 
