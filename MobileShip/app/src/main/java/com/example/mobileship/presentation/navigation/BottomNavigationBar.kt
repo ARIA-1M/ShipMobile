@@ -18,10 +18,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/** Разделы, доступные через нижнюю панель навигации. */
 enum class HomeTab {
     Home, Schedule, Chat, Cities
 }
 
+/**
+ * Нижняя панель перехода между основными разделами приложения.
+ * Подсвечивает текущую вкладку и сообщает о выборе через onTabSelected.
+ *
+ * @param selectedTab текущая выбранная вкладка.
+ * @param onTabSelected обработчик выбора вкладки.
+ * @param modifier модификатор внешнего контейнера панели.
+ */
 @Composable
 fun BottomNavigationBar(
     selectedTab: HomeTab,
@@ -82,6 +91,15 @@ fun BottomNavigationBar(
     }
 }
 
+/**
+ * Отображает одну вкладку нижней панели: иконку, подпись и состояние выбора.
+ *
+ * @param title подпись вкладки.
+ * @param icon иконка вкладки.
+ * @param tab идентификатор вкладки.
+ * @param selectedTab текущая выбранная вкладка.
+ * @param onClick обработчик нажатия.
+ */
 @Composable
 private fun NavigationItem(
     title: String,

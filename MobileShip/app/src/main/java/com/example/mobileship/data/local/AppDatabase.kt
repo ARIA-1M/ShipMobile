@@ -1,87 +1,42 @@
 package com.example.mobileship.data.local
 
-import android.content.Context
 import androidx.room3.Database
-import androidx.room3.Room
 import androidx.room3.RoomDatabase
-import androidx.sqlite.SQLiteConnection
-import androidx.sqlite.db.SupportSQLiteDatabase
-import com.example.mobileship.data.local.dao.*
-import com.example.mobileship.data.local.entity.*
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.example.mobileship.data.local.dao.AiChatDao
+import com.example.mobileship.data.local.dao.CityInfoDao
+import com.example.mobileship.data.local.dao.CityNavigateDao
+import com.example.mobileship.data.local.dao.ScheduleDao
+import com.example.mobileship.data.local.entity.AiChatEntity
+import com.example.mobileship.data.local.entity.CityInfoEntity
+import com.example.mobileship.data.local.entity.CityNavigateEntity
+import com.example.mobileship.data.local.entity.ScheduleCacheEntity
 
 /**
- * Главный класс локальной базы данных Room
- * Объединяет все сущности и предоставляет доступ к DAO
+ * Основная локальная база Room.
+ * Хранит кеш расписания, историю ИИ-чата, информацию о городах и маршрут.
+ * Данные авторизованного пользователя здесь не хранятся: для сессии используется DataStore.
  */
 @Database(
     entities = [
         ScheduleCacheEntity::class,
-        UserEntity::class,
         AiChatEntity::class,
         CityInfoEntity::class,
         CityNavigateEntity::class
     ],
-    version = 1,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
 
-    /**
-     * Доступ к таблице кеша расписания
-     */
+    /** DAO кеша расписания. */
     abstract fun scheduleDao(): ScheduleDao
 
-    /**
-     * Доступ к таблице пользователя
-     */
-    abstract fun userDao(): UserDao
-
-    /**
-     * Доступ к таблице истории чата
-     */
+    /** DAO истории сообщений ИИ-чата. */
     abstract fun aiChatDao(): AiChatDao
 
-    /**
-     * Доступ к таблице информации о городах
-     */
+    /** DAO справочника городов. */
     abstract fun cityInfoDao(): CityInfoDao
 
-    /**
-     * Доступ к таблице навигации по маршруту
-     */
+    /** DAO маршрута круиза. */
     abstract fun cityNavigateDao(): CityNavigateDao
-
-    companion object {
-        @Volatile
-        private var INSTANCE: AppDatabase? = null
-
-        /**
-         * Возвращает единственный экземпляр базы данных (Singleton)
-         * При первом создании заполняет таблицу навигации городами
-         * @param context Контекст приложения
-         * @return Экземпляр AppDatabase
-         */
-        fun getDatabase(context: Context): AppDatabase {
-            return INSTANCE ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
-                    context.applicationContext,
-                    AppDatabase::class.java,
-                    "ship_database"
-                )
-                    .addCallback(object : RoomDatabase.Callback() {
-                        override suspend fun onCreate(connection: SQLiteConnection) {
-                            withContext(Dispatchers.IO) {
-                                val database = getDatabase(context)
-                            }
-                        }
-                    }).build()
-                INSTANCE = instance
-                instance
-            }
-        }
-    }
 }

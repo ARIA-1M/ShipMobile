@@ -2,7 +2,7 @@ package com.example.mobileship.presentation.navigation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.mobileship.data.local.UserPreferences
+import com.example.mobileship.domain.repository.UserPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -22,7 +22,7 @@ data class SavedUser(
  */
 @HiltViewModel
 class SessionViewModel @Inject constructor(
-    private val userPreferences: UserPreferences
+    private val userPreferences: UserPreferencesRepository
 ) : ViewModel() {
 
     /**

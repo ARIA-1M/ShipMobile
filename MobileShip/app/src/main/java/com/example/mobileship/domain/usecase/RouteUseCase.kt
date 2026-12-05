@@ -5,6 +5,7 @@ import com.example.mobileship.domain.repository.CityNavigationRepository
 import com.example.mobileship.domain.repository.ScheduleRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.catch
 import javax.inject.Inject
 
 /**
@@ -24,24 +25,38 @@ class RouteUseCase @Inject constructor(
         return combine(
             navigationRepository.getRoute(),
             scheduleRepository.getSchedule()
+                // Маршрут хранится локально и должен отображаться,
+                // даже если сервер расписания временно недоступен.
+                .catch { emit(emptyList()) }
         ) { route, schedule ->
-            val pierEvent = schedule.find { it.location.contains("Причал", ignoreCase = true) }
-            val currentCityName = if (pierEvent != null) {
-                route.find { city -> pierEvent.title.contains(city.name, ignoreCase = true) }?.name
-            } else null
+            val pierEvent = schedule.find {
+                it.location.contains("Причал", ignoreCase = true)
+            }
 
-            var isPassedCurrent = false
+            // Если расписание не загрузилось, сохраняем локальные статусы маршрута.
+            if (pierEvent == null) {
+                route
+            } else {
+                val currentCityName = route.find { city ->
+                    pierEvent.title.contains(city.name, ignoreCase = true)
+                }?.name
 
-            route.map { city ->
-                val condition = when {
-                    city.name == currentCityName -> {
-                        isPassedCurrent = true
-                        "current"
+                if (currentCityName == null) {
+                    route
+                } else {
+                    var isPassedCurrent = false
+                    route.map { city ->
+                        val condition = when {
+                            city.name == currentCityName -> {
+                                isPassedCurrent = true
+                                "current"
+                            }
+                            !isPassedCurrent -> "passed"
+                            else -> "upcoming"
+                        }
+                        city.copy(condition = condition)
                     }
-                    !isPassedCurrent -> "passed"
-                    else -> "upcoming"
                 }
-                city.copy(condition = condition)
             }
         }
     }

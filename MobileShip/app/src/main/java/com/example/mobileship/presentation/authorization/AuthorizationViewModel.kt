@@ -2,10 +2,10 @@ package com.example.mobileship.presentation.authorization
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.mobileship.data.local.UserPreferences
 import com.example.mobileship.domain.hardware.CameraPermissionChecker
 import com.example.mobileship.domain.model.DomainResult
 import com.example.mobileship.domain.model.User
+import com.example.mobileship.domain.repository.UserPreferencesRepository
 import com.example.mobileship.domain.usecase.LoginUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -22,7 +22,7 @@ import javax.inject.Inject
 class AuthorizationViewModel @Inject constructor(
     private val loginUseCase: LoginUseCase,
     private val cameraPermissionChecker: CameraPermissionChecker,
-    private val userPreferences: UserPreferences
+    private val userPreferences: UserPreferencesRepository
 ) : ViewModel() {
 
     /**
@@ -35,9 +35,12 @@ class AuthorizationViewModel @Inject constructor(
     /**
      * Обрабатывает отсканированный QR-код.
      *
-     * При успешной авторизации сначала сохраняет
-     * роль и номер каюты пользователя в DataStore,
-     * а затем выполняет переход на нужный экран.
+     * При успешной авторизации сначала сохраняет роль и номер каюты
+     * пользователя в DataStore, а затем вызывает обработчик успеха.
+     *
+     * @param qrCode данные отсканированного QR-кода.
+     * @param onSuccess вызывается при успешной авторизации.
+     * @param onError вызывается при возникновении ошибки.
      */
     fun onQrCodeScanned(
         qrCode: String,
@@ -47,11 +50,9 @@ class AuthorizationViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 when (val result = loginUseCase(qrCode)) {
-
                     is DomainResult.Success -> {
                         val user = result.data
 
-                        // Сохраняем данные пользователя до перехода на следующий экран.
                         userPreferences.saveUser(
                             role = user.role,
                             cabinNumber = user.cabinNumber

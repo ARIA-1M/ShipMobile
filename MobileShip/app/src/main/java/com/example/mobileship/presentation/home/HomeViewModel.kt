@@ -2,7 +2,6 @@ package com.example.mobileship.presentation.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.mobileship.data.local.UserPreferences
 import com.example.mobileship.domain.usecase.RouteUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -20,8 +19,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val routeUseCase: RouteUseCase,
-    private val userPreferences: UserPreferences
+    private val routeUseCase: RouteUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -35,6 +33,8 @@ class HomeViewModel @Inject constructor(
 
     /**
      * Устанавливает номер каюты пользователя.
+     *
+     * @param cabinNumber номер каюты.
      */
     fun setCabinNumber(cabinNumber: Int) {
         _uiState.update {
