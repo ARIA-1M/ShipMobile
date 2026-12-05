@@ -1,9 +1,7 @@
-
 package com.example.mobileship.presentation.statuscabins
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.mobileship.domain.model.CabinStatus
 import com.example.mobileship.domain.repository.CabinRepository
 import com.example.mobileship.domain.usecase.FilterCabinUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -17,11 +15,17 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import java.io.IOException
 import javax.inject.Inject
 import retrofit2.HttpException
 
+/**
+ * ViewModel экрана статусов кают.
+ *
+ * Получает каюты, требующие уборки, и активные сигналы тревоги.
+ * Использует FilterCabinUseCase для фильтрации кают по палубе.
+ * Обрабатывает состояния загрузки, ошибки и повторную загрузку данных.
+ */
 @HiltViewModel
 class StatusCabinViewModel @Inject constructor(
     private val filterCabinUseCase: FilterCabinUseCase,
@@ -47,9 +51,6 @@ class StatusCabinViewModel @Inject constructor(
 
                     val result = (cleaningCabins + alarms)
                         .distinctBy { it.id }
-                        .filter { cabin ->
-                            deck == null || cabin.deck == deck
-                        }
                         .sortedBy { it.cabinNumber }
 
                     StatusCabinUiState(
@@ -60,7 +61,6 @@ class StatusCabinViewModel @Inject constructor(
                     )
                 }
                     .onStart {
-                        // Показываем загрузку, сохраняя уже полученные данные.
                         emit(
                             StatusCabinUiState(
                                 cabins = uiState.value.cabins,
@@ -91,7 +91,9 @@ class StatusCabinViewModel @Inject constructor(
             )
 
     /**
-     * Выбирает палубу для фильтрации.
+     * Выбирает палубу для фильтрации кают.
+     *
+     * @param deck Номер палубы или null для отображения всех палуб.
      */
     fun selectDeck(deck: Int?) {
         selectedDeck.value = deck
@@ -106,6 +108,9 @@ class StatusCabinViewModel @Inject constructor(
 
     /**
      * Преобразует сетевые исключения в понятные сообщения.
+     *
+     * @param exception Возникшее исключение.
+     * @return Сообщение об ошибке.
      */
     private fun getNetworkErrorMessage(exception: Throwable): String {
         return when (exception) {
@@ -132,6 +137,9 @@ class StatusCabinViewModel @Inject constructor(
 
     /**
      * Проверяет, является ли статус сигналом SOS.
+     *
+     * @param status Статус каюты.
+     * @return true, если статус содержит сигнал SOS или тревогу.
      */
     private fun isSos(status: String): Boolean {
         val value = status.trim().lowercase()

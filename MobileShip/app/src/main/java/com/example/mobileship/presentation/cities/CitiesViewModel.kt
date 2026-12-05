@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.mobileship.domain.repository.CityInfoRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,6 +43,7 @@ class CitiesViewModel @Inject constructor(
                     )
                 }
                 .catch { exception ->
+                    if (exception is CancellationException) throw exception
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
                         error = exception.message ?: "Не удалось загрузить города"

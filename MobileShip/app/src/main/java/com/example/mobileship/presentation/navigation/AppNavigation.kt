@@ -28,6 +28,17 @@ import com.example.mobileship.presentation.schedule.ScheduleScreen
 import com.example.mobileship.presentation.splash.SplashScreen
 import com.example.mobileship.presentation.statuscabins.StatusCabinScreen
 
+/**
+ * Корневой граф навигации приложения.
+ *
+ * Восстанавливает сохранённую сессию после Splash, открывает разделы
+ * в соответствии с ролью пользователя и отображает нижнюю панель
+ * на основных экранах пользовательского режима.
+ *
+ * @param navController контроллер переходов между экранами.
+ * @param isDarkTheme признак включённой тёмной темы.
+ * @param onThemeClick обработчик переключения темы.
+ */
 @Composable
 fun AppNavigation(
     navController: NavHostController,
@@ -37,6 +48,7 @@ fun AppNavigation(
     var currentCabinNumber by remember {
         mutableIntStateOf(0)
     }
+
     val sessionViewModel: SessionViewModel = hiltViewModel()
 
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -64,7 +76,6 @@ fun AppNavigation(
             startDestination = Screen.Splash,
             modifier = Modifier.weight(1f)
         ) {
-
             composable(Screen.Splash) {
                 SplashScreen(
                     onLoadingFinished = {
@@ -170,11 +181,15 @@ fun AppNavigation(
                     isDarkTheme = isDarkTheme,
                     onThemeClick = onThemeClick,
                     onLogoutClick = {
-                        navController.navigate(Screen.Authorization) {
-                            popUpTo(Screen.Home) {
-                                inclusive = true
+                        sessionViewModel.logout {
+                            currentCabinNumber = 0
+
+                            navController.navigate(Screen.Authorization) {
+                                popUpTo(Screen.Home) {
+                                    inclusive = true
+                                }
+                                launchSingleTop = true
                             }
-                            launchSingleTop = true
                         }
                     }
                 )
@@ -267,6 +282,15 @@ fun AppNavigation(
     }
 }
 
+/**
+ * Выполняет переход к выбранному разделу нижней панели.
+ * Сохраняет состояние ранее открытых вкладок и не создаёт дубликат
+ * текущего destination в back stack.
+ *
+ * @param navController контроллер навигации.
+ * @param tab выбранная вкладка.
+ * @param cabinNumber номер каюты для формирования маршрута главного экрана.
+ */
 private fun navigateToTab(
     navController: NavHostController,
     tab: HomeTab,

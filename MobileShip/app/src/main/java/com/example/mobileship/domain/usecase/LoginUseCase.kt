@@ -1,25 +1,25 @@
 package com.example.mobileship.domain.usecase
 
-import com.example.mobileship.data.local.dao.UserDao
-import com.example.mobileship.data.local.entity.UserEntity
 import com.example.mobileship.domain.model.DomainResult
 import com.example.mobileship.domain.model.User
 import javax.inject.Inject
 
 /**
- * Use Case для авторизации пользователя по QR-коду
- * Разбирает строку QR-кода и сохраняет данные пользователя в локальную базу
+ * Use Case для авторизации пользователя по QR-коду.
+ *
+ * Проверяет данные QR-кода, определяет роль пользователя
+ * и проверяет номер каюты.
  */
-class LoginUseCase @Inject constructor(
-    private val userDao: UserDao
-) {
+class LoginUseCase @Inject constructor() {
 
     /**
-     * Выполняет вход в систему по отсканированному QR-коду
-     * @param qrCode Строка с данными QR-кода (role=user; cabin=101)
-     * @return DomainResult с данными пользователя или сообщением об ошибке
+     * Выполняет проверку QR-кода.
+     *
+     * @param qrCode Строка с данными QR-кода.
+     * @return Данные пользователя при успешной проверке
+     * или сообщение об ошибке.
      */
-    suspend operator fun invoke(qrCode: String): DomainResult<User> {
+    operator fun invoke(qrCode: String): DomainResult<User> {
         if (qrCode.isBlank()) {
             return DomainResult.Error("QR-код не может быть пустым")
         }
@@ -35,8 +35,7 @@ class LoginUseCase @Inject constructor(
                 }
             }
 
-            val role = parts["role"]
-                ?.lowercase()
+            val role = parts["role"]?.lowercase()
                 ?: return DomainResult.Error("Роль не найдена в QR-коде")
 
             if (role !in listOf("user", "admin", "manager")) {
@@ -51,20 +50,12 @@ class LoginUseCase @Inject constructor(
                 )
             }
 
-            val user = User(
-                role = role,
-                cabinNumber = cabinNumber
-            )
-
-            userDao.insertUser(
-                UserEntity(
-                    idUser = "1",
+            DomainResult.Success(
+                User(
                     role = role,
                     cabinNumber = cabinNumber
                 )
             )
-
-            DomainResult.Success(user)
         } catch (e: Exception) {
             DomainResult.Error(
                 "Ошибка обработки QR-кода: ${e.message}"

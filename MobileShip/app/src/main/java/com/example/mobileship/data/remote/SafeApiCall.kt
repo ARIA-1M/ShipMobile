@@ -1,6 +1,7 @@
 package com.example.mobileship.data.remote
 
 import com.example.mobileship.domain.model.DomainResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
@@ -16,6 +17,9 @@ suspend fun <T> safeApiCall(apiCall: suspend () -> T): DomainResult<T> {
     return withContext(Dispatchers.IO) {
         try {
             DomainResult.Success(apiCall())
+        } catch (e: CancellationException) {
+            // Отмена запроса — управляющее событие корутин, а не сетевая ошибка.
+            throw e
         } catch (e: SocketTimeoutException) {
             DomainResult.Error("Превышено время ожидания. Проверьте интернет.")
         } catch (e: IOException) {
