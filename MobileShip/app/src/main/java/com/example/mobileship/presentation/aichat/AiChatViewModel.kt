@@ -2,11 +2,10 @@ package com.example.mobileship.presentation.aichat
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.mobileship.data.di.NetworkErrorHandler
-import com.example.mobileship.data.local.dao.AiChatDao
-import com.example.mobileship.data.local.entity.AiChatEntity
+import com.example.mobileship.domain.model.ChatMessage
 import com.example.mobileship.domain.model.DomainResult
 import com.example.mobileship.domain.model.NetworkError
+import com.example.mobileship.domain.repository.AiChatRepository
 import com.example.mobileship.domain.repository.ScheduleRepository
 import com.example.mobileship.domain.usecase.AskAiUseCase
 import com.example.mobileship.domain.usecase.RouteUseCase
@@ -21,74 +20,89 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * ViewModel для экрана чата с ИИ
- * Управляет историей сообщений и отправляет запросы к нейросети
+ * ViewModel для экрана чата с ИИ.
+ *
+ * Управляет историей сообщений и отправляет запросы к нейросети.
+ * Не зависит от Data-слоя и Room.
  */
 @HiltViewModel
 class AiChatViewModel @Inject constructor(
     private val askAiUseCase: AskAiUseCase,
     private val routeUseCase: RouteUseCase,
     private val scheduleRepository: ScheduleRepository,
-    private val aiChatDao: AiChatDao
+    private val aiChatRepository: AiChatRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AiChatUiState())
     val uiState: StateFlow<AiChatUiState> = _uiState.asStateFlow()
-    private val networkErrorHandler = NetworkErrorHandler()
+
     private var pendingQuestion: String? = null
+
+    private val greeting =
+        "Здравствуйте! Я ваш ИИ-консьерж. Чем могу помочь сегодня?"
 
     init {
         loadChatHistory()
     }
 
     /**
-     * Загружает историю сообщений из базы данных
-     * Если история пуста добавляет приветственное сообщение
+     * Загружает историю сообщений.
+     * Если история пуста, добавляет приветствие.
      */
     private fun loadChatHistory() {
         viewModelScope.launch {
-            val history = aiChatDao.getChatHistory().first()
+            try {
+                val history = aiChatRepository.getChatHistory().first()
 
-            if (history.isEmpty()) {
-                aiChatDao.insertMessage(
-                    AiChatEntity(
-                        message = "Здравствуйте! Я ваш ИИ-консьерж. Чем могу помочь сегодня?",
-                        role = "assistant"
+                if (history.isEmpty()) {
+                    aiChatRepository.insertMessage(
+                        ChatMessage(
+                            message = greeting,
+                            role = "assistant"
+                        )
+                    )
+                }
+
+                aiChatRepository.getChatHistory().collect { messages ->
+                    val uiMessages = messages.map { message ->
+                        AiChatMessage(
+                            id = message.id,
+                            text = message.message,
+                            isFromUser = message.role == "user",
+                            time = ""
+                        )
+                    }
+
+                    _uiState.update {
+                        it.copy(messages = uiMessages)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                showError(
+                    NetworkError.Unknown(
+                        e.message ?: "Не удалось загрузить историю чата"
                     )
                 )
             }
-
-            aiChatDao.getChatHistory().collect { entities ->
-                val messages = entities.map { entity ->
-                    AiChatMessage(
-                        id = entity.idMessage.toLong(),
-                        text = entity.message,
-                        isFromUser = entity.role == "user",
-                        time = ""
-                    )
-                }
-
-                _uiState.update {
-                    it.copy(messages = messages)
-                }
-            }
         }
     }
 
     /**
-     * Обновляет текст в поле ввода
-     * @param value Новый текст
+     * Обновляет текст в поле ввода.
      */
     fun onInputChange(value: String) {
         _uiState.update {
-            it.copy(inputText = value, error = null)
+            it.copy(
+                inputText = value,
+                error = null
+            )
         }
     }
 
     /**
-     * Отправляет сообщение пользователя в ИИ
-     * Собирает контекст (город и расписание) и сохраняет ответ
-     * @param text Текст сообщения
+     * Отправляет сообщение пользователя ИИ.
      */
     fun sendMessage(text: String = _uiState.value.inputText) {
         val question = text.trim()
@@ -114,8 +128,8 @@ class AiChatViewModel @Inject constructor(
     }
 
     /**
-     * Повторяет отправку последнего сообщения после ошибки
-     * Не добавляет повторное сообщение пользователя в базу данных
+     * Повторяет отправку последнего вопроса.
+     * Не сохраняет вопрос пользователя повторно.
      */
     fun retryLastMessage() {
         val question = pendingQuestion ?: return
@@ -138,11 +152,7 @@ class AiChatViewModel @Inject constructor(
     }
 
     /**
-     * Выполняет запрос к ИИ
-     * При необходимости сохраняет сообщение пользователя
-     *
-     * @param question Текст вопроса
-     * @param saveUserMessage Нужно ли сохранять вопрос в истории
+     * Формирует контекст и выполняет запрос к ИИ.
      */
     private suspend fun processQuestion(
         question: String,
@@ -150,8 +160,8 @@ class AiChatViewModel @Inject constructor(
     ) {
         try {
             if (saveUserMessage) {
-                aiChatDao.insertMessage(
-                    AiChatEntity(
+                aiChatRepository.insertMessage(
+                    ChatMessage(
                         message = question,
                         role = "user"
                     )
@@ -187,8 +197,8 @@ class AiChatViewModel @Inject constructor(
                 )
             ) {
                 is DomainResult.Success -> {
-                    aiChatDao.insertMessage(
-                        AiChatEntity(
+                    aiChatRepository.insertMessage(
+                        ChatMessage(
                             message = result.data.content,
                             role = "assistant"
                         )
@@ -213,14 +223,16 @@ class AiChatViewModel @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            showError(networkErrorHandler.handle(e))
+            showError(
+                NetworkError.Unknown(
+                    e.message ?: "Произошла неизвестная ошибка"
+                )
+            )
         }
     }
 
     /**
-     * Показывает ошибку на экране и завершает состояние загрузки
-     *
-     * @param error Тип возникшей ошибки
+     * Показывает ошибку и завершает загрузку.
      */
     private fun showError(error: NetworkError) {
         _uiState.update {
@@ -232,7 +244,7 @@ class AiChatViewModel @Inject constructor(
     }
 
     /**
-     * Закрывает окно ошибки
+     * Закрывает окно ошибки.
      */
     fun dismissError() {
         _uiState.update {
@@ -241,30 +253,38 @@ class AiChatViewModel @Inject constructor(
     }
 
     /**
-     * Очищает историю чата и добавляет приветственное сообщение
+     * Очищает историю и добавляет приветственное сообщение.
      */
     fun clearChat() {
         viewModelScope.launch {
-            pendingQuestion = null
+            try {
+                pendingQuestion = null
 
-            aiChatDao.clearChat()
+                aiChatRepository.clearChat()
 
-            aiChatDao.insertMessage(
-                AiChatEntity(
-                    message = "Здравствуйте! Я ваш ИИ-консьерж. Чем могу помочь сегодня?",
-                    role = "assistant"
+                aiChatRepository.insertMessage(
+                    ChatMessage(
+                        message = greeting,
+                        role = "assistant"
+                    )
                 )
-            )
 
-            _uiState.update {
-                it.copy(
-                    inputText = "",
-                    error = null,
-                    isLoading = false
+                _uiState.update {
+                    it.copy(
+                        inputText = "",
+                        error = null,
+                        isLoading = false
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                showError(
+                    NetworkError.Unknown(
+                        e.message ?: "Не удалось очистить историю чата"
+                    )
                 )
             }
         }
     }
-
-
 }
