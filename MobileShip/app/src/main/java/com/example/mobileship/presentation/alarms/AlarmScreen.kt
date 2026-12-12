@@ -1,3 +1,4 @@
+
 package com.example.mobileship.presentation.alarm
 
 import androidx.compose.foundation.background
@@ -39,7 +40,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.example.mobileship.domain.model.CabinStatus
 import com.example.mobileship.presentation.alarms.AlarmViewModel
@@ -49,8 +49,8 @@ import com.example.mobileship.presentation.components.AppHeader
 /**
  * Основной экран тревог.
  *
- * Отображает список кают с активными тревогами
- * и позволяет принять звуковой сигнал.
+ * Отображает список кают с активными тревогами,
+ * состояние загрузки и ошибки получения данных.
  */
 @Composable
 fun AlarmScreen(
@@ -59,6 +59,7 @@ fun AlarmScreen(
 ) {
     val cabins by viewModel.cabins.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
+    val errorMessage by viewModel.errorMessage.collectAsState()
     val colors = MaterialTheme.colorScheme
 
     // Определяем, используется ли планшет.
@@ -101,6 +102,8 @@ fun AlarmScreen(
                 cabins = cabins,
                 isLoading = isLoading,
                 isTablet = isTablet,
+                errorMessage = errorMessage,
+                onRetryClick = viewModel::retryLoadAlarms,
                 onAcknowledgeClick = viewModel::acknowledgeAlarms
             )
         }
@@ -115,6 +118,8 @@ private fun AlarmContent(
     cabins: List<CabinStatus>,
     isLoading: Boolean,
     isTablet: Boolean,
+    errorMessage: String?,
+    onRetryClick: () -> Unit,
     onAcknowledgeClick: () -> Unit
 ) {
     Column(
@@ -146,6 +151,39 @@ private fun AlarmContent(
                     CircularProgressIndicator(
                         color = MaterialTheme.colorScheme.primary
                     )
+                }
+            }
+
+            // Отображение ошибки загрузки и кнопки повтора.
+            errorMessage != null -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = errorMessage,
+                            fontSize = if (isTablet) 22.sp else 16.sp,
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Button(
+                            onClick = onRetryClick,
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                text = "Повторить",
+                                fontSize = if (isTablet) 20.sp else 16.sp
+                            )
+                        }
+                    }
                 }
             }
 
@@ -298,7 +336,7 @@ private fun AlarmCabinCard(
             },
         contentAlignment = Alignment.Center
     ) {
-        // Свечение за номером
+        // Свечение за номером.
         Box(
             modifier = Modifier
                 .size(
@@ -356,6 +394,8 @@ private fun AlarmScreenPreview() {
                 cabins = previewCabins,
                 isLoading = false,
                 isTablet = false,
+                errorMessage = null,
+                onRetryClick = {},
                 onAcknowledgeClick = {}
             )
         }

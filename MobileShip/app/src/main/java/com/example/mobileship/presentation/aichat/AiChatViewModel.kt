@@ -17,6 +17,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import javax.inject.Inject
 
 /**
@@ -222,6 +226,20 @@ class AiChatViewModel @Inject constructor(
             }
         } catch (e: CancellationException) {
             throw e
+        } catch (e: SocketTimeoutException) {
+            showError(NetworkError.Timeout)
+        } catch (e: UnknownHostException) {
+            showError(NetworkError.NoInternet)
+        } catch (e: IOException) {
+            showError(NetworkError.NoInternet)
+        } catch (e: HttpException) {
+            if (e.code() in 500..599) {
+                showError(NetworkError.ServerError)
+            } else {
+                showError(
+                    NetworkError.Unknown("Ошибка запроса")
+                )
+            }
         } catch (e: Exception) {
             showError(
                 NetworkError.Unknown(

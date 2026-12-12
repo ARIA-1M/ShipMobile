@@ -1,4 +1,4 @@
-package com.example.mobileship.data.local.airesponse
+package com.example.mobileship.data.local.mapper
 
 import com.example.mobileship.data.remote.dto.AiResponseDto
 import com.example.mobileship.domain.model.AiResponse

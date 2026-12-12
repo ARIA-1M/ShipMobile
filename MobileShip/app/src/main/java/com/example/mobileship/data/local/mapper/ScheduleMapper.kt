@@ -1,4 +1,4 @@
-package com.example.mobileship.data.local.schedule
+package com.example.mobileship.data.local.mapper
 
 import com.example.mobileship.data.remote.dto.ScheduleDto
 import com.example.mobileship.domain.model.Schedule

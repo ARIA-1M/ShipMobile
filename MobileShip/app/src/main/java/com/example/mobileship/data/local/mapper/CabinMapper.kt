@@ -1,4 +1,4 @@
-package com.example.mobileship.data.local.cabin
+package com.example.mobileship.data.local.mapper
 
 import com.example.mobileship.data.remote.dto.CabinDto
 import com.example.mobileship.domain.model.CabinStatus

@@ -1,4 +1,4 @@
-package com.example.mobileship.data.local.airesponse
+package com.example.mobileship.data.repository
 
 import com.example.mobileship.data.local.dao.AiChatDao
 import com.example.mobileship.data.local.entity.AiChatEntity
