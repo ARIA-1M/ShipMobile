@@ -3,9 +3,9 @@ package com.example.mobileship.Mapper
 import com.example.mobileship.data.remote.dto.AiResponseDto
 import com.example.mobileship.data.remote.dto.CabinDto
 import com.example.mobileship.data.remote.dto.ScheduleDto
-import com.example.mobileship.data.local.schedule.toDomain as scheduleToDomain
-import com.example.mobileship.data.local.cabin.toDomain as cabinToDomain
-import com.example.mobileship.data.local.airesponse.toDomain as aiToDomain
+import com.example.mobileship.data.local.mapper.toDomain as scheduleToDomain
+import com.example.mobileship.data.local.mapper.toDomain as cabinToDomain
+import com.example.mobileship.data.local.mapper.toDomain as aiToDomain
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

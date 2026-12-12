@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.room3.Room
 import com.example.mobileship.data.local.AppDatabase
 import com.example.mobileship.data.local.UserPreferences
-import com.example.mobileship.data.local.airesponse.AiChatRepositoryImpl
+import com.example.mobileship.data.repository.AiChatRepositoryImpl
 import com.example.mobileship.data.local.dao.AiChatDao
 import com.example.mobileship.data.local.dao.CityInfoDao
 import com.example.mobileship.data.local.dao.CityNavigateDao

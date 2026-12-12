@@ -1,5 +1,6 @@
-package com.example.mobileship.data.local.airesponse
+package com.example.mobileship.data.repository
 
+import com.example.mobileship.data.local.mapper.toDomain
 import com.example.mobileship.data.remote.ShipApi
 import com.example.mobileship.data.remote.dto.AiRequestDto
 import com.example.mobileship.data.remote.dto.ContextDto

@@ -1,8 +1,8 @@
 package com.example.mobileship.data.di
 
-import com.example.mobileship.data.local.airesponse.AiRepositoryImpl
-import com.example.mobileship.data.local.cabin.CabinRepositoryImpl
-import com.example.mobileship.data.local.schedule.ScheduleRepositoryImpl
+import com.example.mobileship.data.repository.AiRepositoryImpl
+import com.example.mobileship.data.repository.CabinRepositoryImpl
+import com.example.mobileship.data.repository.ScheduleRepositoryImpl
 import com.example.mobileship.data.remote.ShipApi
 import com.example.mobileship.data.remote.createLoggingInterceptor
 import com.example.mobileship.domain.repository.AiRepository

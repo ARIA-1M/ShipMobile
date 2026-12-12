@@ -1,6 +1,7 @@
-package com.example.mobileship.data.local.schedule
+package com.example.mobileship.data.repository
 
 import android.util.Log
+import com.example.mobileship.data.local.mapper.toDomain
 import com.example.mobileship.data.remote.ShipApi
 import com.example.mobileship.domain.model.Schedule
 import com.example.mobileship.domain.repository.ScheduleRepository
