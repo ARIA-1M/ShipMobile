@@ -11,7 +11,7 @@ import javax.inject.Inject
 
 /**
  * Реализация репозитория расписания.
- * Получает данные с сервера и передаёт сетевые ошибки подписчику Flow.
+ * Получает данные с сервера и передает сетевые ошибки подписчику Flow.
  */
 class ScheduleRepositoryImpl @Inject constructor(
     private val api: ShipApi
