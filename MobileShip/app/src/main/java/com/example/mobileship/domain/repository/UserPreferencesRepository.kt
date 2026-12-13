@@ -3,14 +3,14 @@ package com.example.mobileship.domain.repository
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Интерфейс для работы с сохранёнными данными пользователя.
+ * Интерфейс для работы с сохраненными данными пользователя.
  */
 interface UserPreferencesRepository {
 
-    /** Получает роль сохранённого пользователя. */
+    /** Получает роль сохраненного пользователя. */
     val userRole: Flow<String?>
 
-    /** Получает номер каюты сохранённого пользователя. */
+    /** Получает номер каюты сохраненного пользователя. */
     val cabinNumber: Flow<Int?>
 
     /**
@@ -20,6 +20,6 @@ interface UserPreferencesRepository {
      */
     suspend fun saveUser(role: String, cabinNumber: Int? = null)
 
-    /** Удаляет сохранённые данные пользователя. */
+    /** Удаляет сохраненные данные пользователя. */
     suspend fun clearUser()
 }

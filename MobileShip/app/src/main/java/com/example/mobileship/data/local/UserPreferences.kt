@@ -24,13 +24,13 @@ class UserPreferences(
         val CABIN_NUMBER = stringPreferencesKey("cabin_number")
     }
 
-    /** Получает роль сохранённого пользователя. */
+    /** Получает роль сохраненного пользователя. */
     override val userRole: Flow<String?> =
         context.dataStore.data.map { preferences ->
             preferences[Keys.USER_ROLE]
         }
 
-    /** Получает номер каюты сохранённого пользователя. */
+    /** Получает номер каюты сохраненного пользователя. */
     override val cabinNumber: Flow<Int?> =
         context.dataStore.data.map { preferences ->
             preferences[Keys.CABIN_NUMBER]?.toIntOrNull()
