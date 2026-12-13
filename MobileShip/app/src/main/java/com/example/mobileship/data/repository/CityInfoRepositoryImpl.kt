@@ -119,10 +119,4 @@ class CityInfoRepositoryImpl @Inject constructor(
                 }
             }
     }
-
-    override suspend fun getDetailsCities(
-        cityId: String
-    ): DomainResult<CityInfo> {
-        TODO("Реализация зависит от структуры DomainResult")
-    }
 }

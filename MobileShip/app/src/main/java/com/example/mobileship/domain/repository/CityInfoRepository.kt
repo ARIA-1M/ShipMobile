@@ -14,11 +14,4 @@ interface CityInfoRepository {
      * @return Flow со списком информации о городах
      */
     fun getCities(): Flow<List<CityInfo>>
-
-    /**
-     * Получает подробную информацию о конкретном городе
-     * @param cityId Уникальный идентификатор города
-     * @return DomainResult с информацией о городе или сообщением об ошибке
-     */
-    suspend fun getDetailsCities(cityId: String): DomainResult<CityInfo>
 }

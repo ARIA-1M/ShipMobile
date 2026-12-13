@@ -21,14 +21,4 @@ class FakeCityInfoRepository : CityInfoRepository {
             emit(cities)
         }
     }
-
-    override suspend fun getDetailsCities(cityId: String): DomainResult<CityInfo> {
-        val city = cities.find { it.id == cityId }
-
-        return if (city != null) {
-            DomainResult.Success(city)
-        } else {
-            DomainResult.Error("Город не найден")
-        }
-    }
 }
