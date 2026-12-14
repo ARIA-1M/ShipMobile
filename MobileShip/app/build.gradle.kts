@@ -152,38 +152,39 @@ tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>(
         csv.required.set(false)
     }
 
-    val appClasses = fileTree(
-        layout.buildDirectory.dir(
-            "intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes",
-        ),
-    ) {
-        include("com/example/mobileship/domain/**/*.class")
-        include("com/example/mobileship/data/**/*.class")
-        include("com/example/mobileship/presentation/**/*.class")
+    val appClasses =
+        fileTree(
+            layout.buildDirectory.dir(
+                "intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes",
+            ),
+        ) {
+            include("com/example/mobileship/domain/**/*.class")
+            include("com/example/mobileship/data/**/*.class")
+            include("com/example/mobileship/presentation/**/*.class")
 
-        exclude(
-            "**/ui/theme/**",
-            "**/presentation/components/**",
-            "**/presentation/home/components/**",
-            "**/presentation/navigation/**",
-            "**/presentation/authorization/QrScannerView*",
-            "**/presentation/home/HomeRoute*",
-            "**/data/di/**",
-            "**/data/local/**",
-            "**/data/hardware/**",
-            "**/data/remote/**",
-            "**/domain/repository/**",
-            "**/*_Impl.class",
-            "**/*_Impl\$*.class",
-            "**/*_Factory*.class",
-            "**/*_MembersInjector*.class",
-            "**/*_HiltModules*.class",
-            "**/*Screen*.class",
-            "**/*Screen*\$*.class",
-            "**/Hilt_*.class",
-            "**/Dagger*.class",
-        )
-    }
+            exclude(
+                "**/ui/theme/**",
+                "**/presentation/components/**",
+                "**/presentation/home/components/**",
+                "**/presentation/navigation/**",
+                "**/presentation/authorization/QrScannerView*",
+                "**/presentation/home/HomeRoute*",
+                "**/data/di/**",
+                "**/data/local/**",
+                "**/data/hardware/**",
+                "**/data/remote/**",
+                "**/domain/repository/**",
+                "**/*_Impl.class",
+                "**/*_Impl\$*.class",
+                "**/*_Factory*.class",
+                "**/*_MembersInjector*.class",
+                "**/*_HiltModules*.class",
+                "**/*Screen*.class",
+                "**/*Screen*\$*.class",
+                "**/Hilt_*.class",
+                "**/Dagger*.class",
+            )
+        }
 
     classDirectories.setFrom(files(appClasses))
 
