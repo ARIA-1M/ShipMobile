@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -54,9 +55,32 @@ fun AiChatScreen(
     viewModel: AiChatViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
+
+    AiChatContent(
+        uiState = state,
+        onExitClick = onExitClick,
+        onInputChange = viewModel::onInputChange,
+        onSendMessage = viewModel::sendMessage,
+        onSuggestionClick = { suggestion ->
+            viewModel.sendMessage(suggestion)
+        },
+        onRetryClick = viewModel::retryLastMessage,
+        onDismissError = viewModel::dismissError
+    )
+}
+
+@Composable
+fun AiChatContent(
+    uiState: AiChatUiState,
+    onExitClick: () -> Unit,
+    onInputChange: (String) -> Unit,
+    onSendMessage: () -> Unit,
+    onSuggestionClick: (String) -> Unit,
+    onRetryClick: () -> Unit,
+    onDismissError: () -> Unit
+) {
     val colors = MaterialTheme.colorScheme
 
-    /** Тексты подсказок для быстрого обращения к ИИ */
     val scheduleSuggestion = "Что сейчас идёт?"
     val placesSuggestion = "Куда сходить?"
     val weatherSuggestion = "Какая сегодня погода?"
@@ -66,8 +90,9 @@ fun AiChatScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .imePadding()
+                .testTag("ai_chat_screen")
         ) {
-            // Верхняя панель
+            // Позволяет проверить верхнюю панель чата.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -76,11 +101,14 @@ fun AiChatScreen(
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // Позволяет проверить и нажать кнопку возврата.
                 IconButton(
                     onClick = onExitClick,
-                    modifier = Modifier.semantics {
-                        contentDescription = "Вернуться на предыдущий экран"
-                    }
+                    modifier = Modifier
+                        .testTag("ai_chat_back_button")
+                        .semantics {
+                            contentDescription = "Вернуться на предыдущий экран"
+                        }
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -94,7 +122,6 @@ fun AiChatScreen(
                 Spacer(modifier = Modifier.width(48.dp))
             }
 
-            // Основное содержимое чата
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -106,10 +133,11 @@ fun AiChatScreen(
                         .fillMaxSize()
                         .widthIn(max = 760.dp)
                 ) {
-                    // Карточка ИИ-консьержа
+                    // Позволяет проверить карточку ИИ-консьержа.
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .testTag("ai_chat_brand_card")
                             .background(
                                 colors.surface,
                                 RoundedCornerShape(20.dp)
@@ -136,6 +164,7 @@ fun AiChatScreen(
                         Column {
                             Text(
                                 text = "CruiseMind",
+                                modifier = Modifier.testTag("ai_chat_brand_title"),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.onSurface
@@ -151,57 +180,72 @@ fun AiChatScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Сообщения
+                    // Позволяет проверить список сообщений чата.
                     LazyColumn(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .testTag("ai_chat_messages"),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(
-                            items = state.messages,
+                            items = uiState.messages,
                             key = { it.id }
                         ) { message ->
                             MessageBubble(message)
                         }
 
-                        if (state.messages.size == 1) {
+                        if (uiState.messages.size == 1) {
                             item {
                                 Column(
-                                    modifier = Modifier.padding(start = 20.dp),
+                                    modifier = Modifier
+                                        .padding(start = 20.dp)
+                                        .testTag("ai_chat_suggestions"),
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
                                     SuggestionChip(
-                                        text = scheduleSuggestion
+                                        text = scheduleSuggestion,
+                                        modifier = Modifier.testTag(
+                                            "ai_chat_suggestion_schedule"
+                                        )
                                     ) {
-                                        viewModel.sendMessage(scheduleSuggestion)
+                                        onSuggestionClick(scheduleSuggestion)
                                     }
 
                                     SuggestionChip(
-                                        text = placesSuggestion
+                                        text = placesSuggestion,
+                                        modifier = Modifier.testTag(
+                                            "ai_chat_suggestion_places"
+                                        )
                                     ) {
-                                        viewModel.sendMessage(placesSuggestion)
+                                        onSuggestionClick(placesSuggestion)
                                     }
 
                                     SuggestionChip(
-                                        text = weatherSuggestion
+                                        text = weatherSuggestion,
+                                        modifier = Modifier.testTag(
+                                            "ai_chat_suggestion_weather"
+                                        )
                                     ) {
-                                        viewModel.sendMessage(weatherSuggestion)
+                                        onSuggestionClick(weatherSuggestion)
                                     }
                                 }
                             }
                         }
 
-                        if (state.isLoading) {
+                        if (uiState.isLoading) {
                             item {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(12.dp),
+                                        .padding(12.dp)
+                                        .testTag("ai_chat_loading"),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     CircularProgressIndicator(
-                                        modifier = Modifier.size(20.dp),
+                                        modifier = Modifier
+                                            .size(20.dp)
+                                            .testTag("ai_chat_loading_indicator"),
                                         color = colors.primary,
                                         strokeWidth = 2.dp
                                     )
@@ -220,10 +264,11 @@ fun AiChatScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Поле ввода сообщения
+                    // Позволяет проверить поле ввода и отправку сообщения.
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .testTag("ai_chat_input_container")
                             .background(colors.surface, CircleShape)
                             .padding(
                                 start = 16.dp,
@@ -234,14 +279,15 @@ fun AiChatScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         BasicTextField(
-                            value = state.inputText,
-                            onValueChange = viewModel::onInputChange,
+                            value = uiState.inputText,
+                            onValueChange = onInputChange,
                             modifier = Modifier
                                 .weight(1f)
                                 .padding(
                                     horizontal = 4.dp,
                                     vertical = 10.dp
                                 )
+                                .testTag("ai_chat_input")
                                 .semantics {
                                     contentDescription = "Поле ввода сообщения"
                                 },
@@ -254,12 +300,12 @@ fun AiChatScreen(
                             ),
                             keyboardActions = KeyboardActions(
                                 onSend = {
-                                    viewModel.sendMessage()
+                                    onSendMessage()
                                 }
                             ),
                             decorationBox = { innerTextField ->
                                 Box {
-                                    if (state.inputText.isEmpty()) {
+                                    if (uiState.inputText.isEmpty()) {
                                         Text(
                                             text = "Спросите что-нибудь...",
                                             color = colors.onSurfaceVariant,
@@ -272,18 +318,18 @@ fun AiChatScreen(
                             }
                         )
 
+                        // Позволяет проверить доступность кнопки отправки.
                         IconButton(
-                            onClick = {
-                                viewModel.sendMessage()
-                            },
-                            enabled = state.inputText.isNotBlank() &&
-                                    !state.isLoading,
+                            onClick = onSendMessage,
+                            enabled = uiState.inputText.isNotBlank() &&
+                                    !uiState.isLoading,
                             modifier = Modifier
                                 .size(42.dp)
                                 .background(
                                     color = colors.primary,
                                     shape = CircleShape
                                 )
+                                .testTag("ai_chat_send_button")
                                 .semantics {
                                     contentDescription = "Отправить сообщение"
                                 }
@@ -300,15 +346,11 @@ fun AiChatScreen(
         }
     }
 
-    /**
-     * Показываем универсальное окно сетевой ошибки.
-     * При повторе отправляется последний неудачный запрос.
-     */
-    state.error?.let { error ->
+    uiState.error?.let { error ->
         NetworkErrorDialog(
             error = error,
-            onRetry = viewModel::retryLastMessage,
-            onDismiss = viewModel::dismissError
+            onRetry = onRetryClick,
+            onDismiss = onDismissError
         )
     }
 }
@@ -318,7 +360,9 @@ private fun MessageBubble(message: AiChatMessage) {
     val colors = MaterialTheme.colorScheme
 
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("ai_chat_message_${message.id}"),
         horizontalArrangement = if (message.isFromUser) {
             Arrangement.End
         } else {
@@ -376,10 +420,12 @@ private fun MessageBubble(message: AiChatMessage) {
 @Composable
 private fun SuggestionChip(
     text: String,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     Surface(
         onClick = onClick,
+        modifier = modifier,
         color = Color(0xFFB9E5D3),
         shape = CircleShape,
         border = BorderStroke(1.dp, Color(0xFF00A66C))

@@ -1,4 +1,3 @@
-
 package com.example.mobileship.presentation.authorization
 
 import android.Manifest
