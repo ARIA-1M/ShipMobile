@@ -139,8 +139,10 @@ dependencies {
 }
 
 // Отдельный JaCoCo-отчёт для выбранных пакетов
+
+// Отдельный JaCoCo-отчёт для выбранных пакетов
 tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>(
-    "jacocoFilteredUnitTestReport"
+    "jacocoFilteredUnitTestReport",
 ) {
     dependsOn("testDebugUnitTest")
 
@@ -152,8 +154,8 @@ tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>(
 
     val appClasses = fileTree(
         layout.buildDirectory.dir(
-            "intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes"
-        )
+            "intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes",
+        ),
     ) {
         include("com/example/mobileship/domain/**/*.class")
         include("com/example/mobileship/data/**/*.class")
@@ -179,21 +181,21 @@ tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>(
             "**/*Screen*.class",
             "**/*Screen*\$*.class",
             "**/Hilt_*.class",
-            "**/Dagger*.class"
+            "**/Dagger*.class",
         )
     }
 
     classDirectories.setFrom(files(appClasses))
 
     sourceDirectories.setFrom(
-        files("src/main/java", "src/main/kotlin")
+        files("src/main/java", "src/main/kotlin"),
     )
 
     executionData.setFrom(
         file(
             layout.buildDirectory.file(
-                "outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec"
-            )
-        )
+                "outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec",
+            ),
+        ),
     )
 }
