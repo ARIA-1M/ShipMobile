@@ -1,5 +1,6 @@
 package com.example.mobileship.presentation.authorization
 
+import android.util.Log
 import android.util.Size
 import androidx.annotation.OptIn
 import androidx.camera.core.CameraSelector
@@ -8,14 +9,11 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -57,11 +55,6 @@ fun QrScannerView(
         }
     }
 
-    // Отдельный поток для анализа изображений.
-    val cameraExecutor = remember {
-        Executors.newSingleThreadExecutor()
-    }
-
     // Настройки распознавания QR-кодов.
     val scannerOptions = remember {
         BarcodeScannerOptions.Builder()
@@ -69,121 +62,171 @@ fun QrScannerView(
             .build()
     }
 
-    // Клиент ML Kit.
-    val barcodeScanner: BarcodeScanner = remember(scannerOptions) {
-        BarcodeScanning.getClient(scannerOptions)
-    }
-
     // Не допускаем многократную обработку одного QR-кода.
     val hasScanned = remember {
         AtomicBoolean(false)
     }
 
-    // Управление камерой.
-    DisposableEffect(lifecycleOwner, previewView) {
-
+    // Управление камерой и ML Kit.
+    DisposableEffect(lifecycleOwner, previewView, context) {
         var isActive = true
         var cameraProvider: ProcessCameraProvider? = null
 
-        val cameraProviderFuture =
-            ProcessCameraProvider.getInstance(context)
+        // Отдельный поток для анализа изображений.
+        val cameraExecutor = Executors.newSingleThreadExecutor()
 
-        cameraProviderFuture.addListener({
+        // Создаём клиент ML Kit с обработкой возможной ошибки.
+        val barcodeScanner: BarcodeScanner? = try {
+            BarcodeScanning.getClient(scannerOptions)
+        } catch (exception: Exception) {
+            Log.e(
+                "QrScannerView",
+                "Не удалось создать ML Kit BarcodeScanner",
+                exception
+            )
+            null
+        }
 
-            if (!isActive) return@addListener
+        try {
+            val cameraProviderFuture =
+                ProcessCameraProvider.getInstance(context)
 
-            try {
-
-                val provider = cameraProviderFuture.get()
-                cameraProvider = provider
-
-                // Настройка превью камеры.
-                val preview = Preview.Builder()
-                    .build()
-                    .also {
-                        it.setSurfaceProvider(previewView.surfaceProvider)
-                    }
-
-                // Настройка анализа изображения.
-                val imageAnalysis = ImageAnalysis.Builder()
-                    .setTargetResolution(Size(1280, 720))
-                    .setBackpressureStrategy(
-                        ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST
-                    )
-                    .build()
-
-                // Передача кадров в ML Kit.
-                imageAnalysis.setAnalyzer(cameraExecutor) { imageProxy ->
-
-                    val mediaImage = imageProxy.image
-
-                    if (mediaImage == null) {
-                        imageProxy.close()
-                        return@setAnalyzer
+            cameraProviderFuture.addListener(
+                {
+                    if (!isActive) {
+                        return@addListener
                     }
 
                     try {
+                        val provider = cameraProviderFuture.get()
+                        cameraProvider = provider
 
-                        val image = InputImage.fromMediaImage(
-                            mediaImage,
-                            imageProxy.imageInfo.rotationDegrees
-                        )
+                        // Настройка превью камеры.
+                        val preview = Preview.Builder()
+                            .build()
+                            .also {
+                                it.setSurfaceProvider(
+                                    previewView.surfaceProvider
+                                )
+                            }
 
-                        barcodeScanner.process(image)
-                            .addOnSuccessListener { barcodes ->
+                        // Настройка анализа изображения.
+                        val imageAnalysis = ImageAnalysis.Builder()
+                            .setTargetResolution(Size(1280, 720))
+                            .setBackpressureStrategy(
+                                ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST
+                            )
+                            .build()
 
-                                val qrCode = barcodes
-                                    .firstOrNull()
-                                    ?.rawValue
+                        // Если ML Kit успешно создал сканер,
+                        // подключаем анализ кадров.
+                        barcodeScanner?.let { scanner ->
 
-                                if (
-                                    qrCode != null &&
-                                    hasScanned.compareAndSet(false, true)
-                                ) {
-                                    currentOnQrCodeScanned.value(qrCode)
+                            imageAnalysis.setAnalyzer(cameraExecutor) { imageProxy ->
+
+                                val mediaImage = imageProxy.image
+
+                                if (mediaImage == null) {
+                                    imageProxy.close()
+                                    return@setAnalyzer
+                                }
+
+                                try {
+                                    val image = InputImage.fromMediaImage(
+                                        mediaImage,
+                                        imageProxy.imageInfo.rotationDegrees
+                                    )
+
+                                    scanner.process(image)
+                                        .addOnSuccessListener { barcodes ->
+
+                                            val qrCode = barcodes
+                                                .firstOrNull()
+                                                ?.rawValue
+
+                                            if (
+                                                qrCode != null &&
+                                                hasScanned.compareAndSet(
+                                                    false,
+                                                    true
+                                                )
+                                            ) {
+                                                currentOnQrCodeScanned.value(
+                                                    qrCode
+                                                )
+                                            }
+                                        }
+                                        .addOnFailureListener { exception ->
+                                            Log.e(
+                                                "QrScannerView",
+                                                "Ошибка распознавания QR-кода",
+                                                exception
+                                            )
+                                        }
+                                        .addOnCompleteListener {
+                                            imageProxy.close()
+                                        }
+
+                                } catch (exception: Exception) {
+                                    Log.e(
+                                        "QrScannerView",
+                                        "Ошибка обработки кадра камеры",
+                                        exception
+                                    )
+                                    imageProxy.close()
                                 }
                             }
-                            .addOnFailureListener { exception ->
-                                exception.printStackTrace()
-                            }
-                            .addOnCompleteListener {
-                                imageProxy.close()
-                            }
+                        }
+
+                        // Отключаем предыдущие подключения камеры.
+                        provider.unbindAll()
+
+                        // Подключаем камеру к жизненному циклу экрана.
+                        if (barcodeScanner != null) {
+                            provider.bindToLifecycle(
+                                lifecycleOwner,
+                                CameraSelector.DEFAULT_BACK_CAMERA,
+                                preview,
+                                imageAnalysis
+                            )
+                        } else {
+                            // Если ML Kit недоступен,
+                            // оставляем возможность показать превью камеры.
+                            provider.bindToLifecycle(
+                                lifecycleOwner,
+                                CameraSelector.DEFAULT_BACK_CAMERA,
+                                preview
+                            )
+                        }
 
                     } catch (exception: Exception) {
-
-                        exception.printStackTrace()
-                        imageProxy.close()
+                        Log.e(
+                            "QrScannerView",
+                            "Не удалось запустить камеру",
+                            exception
+                        )
                     }
-                }
+                },
+                ContextCompat.getMainExecutor(context)
+            )
 
-                // Привязываем камеру к жизненному циклу экрана.
-                provider.unbindAll()
-
-                provider.bindToLifecycle(
-                    lifecycleOwner,
-                    CameraSelector.DEFAULT_BACK_CAMERA,
-                    preview,
-                    imageAnalysis
-                )
-
-            } catch (exception: Exception) {
-
-                exception.printStackTrace()
-            }
-
-        }, ContextCompat.getMainExecutor(context))
+        } catch (exception: Exception) {
+            Log.e(
+                "QrScannerView",
+                "Ошибка инициализации камеры",
+                exception
+            )
+        }
 
         // Освобождаем ресурсы при закрытии экрана.
         onDispose {
-
             isActive = false
 
             cameraProvider?.unbindAll()
 
             cameraExecutor.shutdown()
 
-            barcodeScanner.close()
+            barcodeScanner?.close()
         }
     }
 
