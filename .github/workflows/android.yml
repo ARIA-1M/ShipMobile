@@ -1,22 +1,22 @@
-
 name: Android CI
 
 on:
   push:
     branches:
       - feature
+      - main
     tags:
       - "v*"
 
   pull_request:
     branches:
-      - master
       - main
+      - master
 
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
