@@ -1,9 +1,12 @@
+
 name: Android CI
 
 on:
   push:
     branches:
       - feature
+    tags:
+      - "v*"
 
   pull_request:
     branches:
@@ -25,30 +28,21 @@ jobs:
         working-directory: ./MobileShip
 
     steps:
-      # Получаем исходный код репозитория
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Устанавливаем Java 17
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
-          distribution: 'temurin'
+          java-version: "17"
+          distribution: "temurin"
 
-      # Настраиваем Android SDK
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      # Создаём local.properties
       - name: Create local.properties
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
 
-      # Даём права на запуск Gradle
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # Восстанавливаем файл подписи из GitHub Secrets
       - name: Decode Android Keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -60,13 +54,14 @@ jobs:
 
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/cruisemind-release.jks"
 
-          test -s "$RUNNER_TEMP/cruisemind-release.jks"
+          if [ ! -s "$RUNNER_TEMP/cruisemind-release.jks" ]; then
+            echo "Keystore file is empty or invalid"
+            exit 1
+          fi
 
-      # Проверяем стиль Kotlin
       - name: Run ktlint
         run: ./gradlew ktlintCheck
 
-      # Собираем Release APK с подписью и R8
       - name: Build Release APK
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/cruisemind-release.jks
@@ -75,7 +70,6 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew :app:assembleRelease
 
-      # Загружаем APK как артефакт сборки
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
@@ -83,3 +77,11 @@ jobs:
           path: MobileShip/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: MobileShip/app/build/outputs/apk/release/app-release.apk
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-rc') }}
